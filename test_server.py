@@ -17,13 +17,16 @@ os.environ["VPS_OPS_AUTH_URL"] = ""
 import server  # noqa: E402
 
 
-def http_req(port: int, method: str, path: str, body=None):
+def http_req(port: int, method: str, path: str, body=None, headers=None):
     data = json.dumps(body).encode() if body is not None else None
+    req_headers = {"Content-Type": "application/json"}
+    if headers:
+        req_headers.update(headers)
     req = urllib.request.Request(
         f"http://127.0.0.1:{port}{path}",
         data=data,
         method=method,
-        headers={"Content-Type": "application/json"},
+        headers=req_headers,
     )
     try:
         with urllib.request.urlopen(req, timeout=10) as resp:
@@ -32,11 +35,45 @@ def http_req(port: int, method: str, path: str, body=None):
         return err.code, json.loads(err.read().decode())
 
 
+def test_vault_crypto():
+    prev = os.environ.get("SERVOPS_VAULT_KEY")
+    os.environ["SERVOPS_VAULT_KEY"] = "unit-test-vault-secret-key"
+    try:
+        secret = "s3cr3t-ssh-p@ssword-!"
+        enc1 = server.vault_encrypt(secret)
+        enc2 = server.vault_encrypt(secret)
+        assert enc1.startswith("enc:v1:"), enc1
+        assert enc1 != enc2, "Each encryption must use a unique nonce"
+        assert secret not in enc1
+        assert server.vault_decrypt(enc1) == secret
+        assert server.vault_decrypt(enc2) == secret
+        # Tamper detection
+        tampered = enc1[:-4] + ("AAAA" if not enc1.endswith("AAAA") else "BBBB")
+        try:
+            server.vault_decrypt(tampered)
+            raise AssertionError("Expected MAC tamper failure")
+        except ValueError:
+            pass
+        # Wrong key detection
+        os.environ["SERVOPS_VAULT_KEY"] = "different-vault-key"
+        try:
+            server.vault_decrypt(enc1)
+            raise AssertionError("Expected wrong-key failure")
+        except ValueError:
+            pass
+    finally:
+        if prev is None:
+            os.environ.pop("SERVOPS_VAULT_KEY", None)
+        else:
+            os.environ["SERVOPS_VAULT_KEY"] = prev
+
+
 def test_validation():
     for bad in [
         {"host": "-oProxyCommand=id", "user": "root", "port": 22, "authType": "agent"},
         {"host": "1.2.3.4", "user": "-root", "port": 22, "authType": "agent"},
         {"host": "1.2.3.4", "user": "root", "port": 99999, "authType": "agent"},
+        {"host": "1.2.3.4", "user": "root", "port": 22, "authType": "key_inline", "privateKeyPem": "not-a-key"},
     ]:
         try:
             server.validate_host_payload(bad)
@@ -46,6 +83,7 @@ def test_validation():
 
 
 def run_e2e():
+    test_vault_crypto()
     test_validation()
 
     srv = server.ThreadedHTTPServer(("127.0.0.1", 18787), server.OpsHandler)
@@ -216,6 +254,102 @@ def run_e2e():
                 server._write_json(server.AGENT_CONFIG_FILE, orig_cfg)
             elif server.AGENT_CONFIG_FILE.exists():
                 server.AGENT_CONFIG_FILE.unlink()
+
+        # 8. Cloud Multi-Tenant Mode + Encrypted Vault + Ephemeral RAM + Inline PEM
+        import shutil
+        orig_verify = server._verify_account_token
+        os.environ["SERVOPS_CLOUD_MODE"] = "1"
+        os.environ["VPS_OPS_AUTH_URL"] = "https://auth.example.com/vps-ops-auth"
+        os.environ["SERVOPS_VAULT_KEY"] = "e2e-cloud-vault-key"
+        fake_users = {
+            "tok_alice": {"id": 9901, "username": "alice_test", "email": "alice@example.com"},
+            "tok_bob": {"id": 9902, "username": "bob_test", "email": "bob@example.com"},
+        }
+        server._verify_account_token = lambda tok, override_url="": fake_users.get(tok)
+        try:
+            code, info = http_req(18787, "GET", "/api/app-info")
+            assert code == 200 and info["cloudMode"] is True and info["authEnabled"] is True, info
+
+            hdr_a = {"Authorization": "Bearer tok_alice"}
+            hdr_b = {"Authorization": "Bearer tok_bob"}
+
+            # Cloud mode: no local host, ssh-config blocked
+            code, ha = http_req(18787, "GET", "/api/hosts", headers=hdr_a)
+            assert code == 200 and ha["hosts"] == [], ha
+            code, ssh_cfg = http_req(18787, "GET", "/api/ssh-config", headers=hdr_a)
+            assert code == 403, (code, ssh_cfg)
+
+            # Cloud mode blocks local / agent / keyPath
+            for blocked in (
+                {"name": "Local", "host": "127.0.0.1", "user": "root", "port": 22, "authType": "local"},
+                {"name": "Agent", "host": "203.0.113.10", "user": "root", "port": 22, "authType": "agent"},
+                {"name": "KeyFile", "host": "203.0.113.10", "user": "root", "port": 22, "authType": "key", "keyPath": "/etc/passwd"},
+            ):
+                code, _ = http_req(18787, "POST", "/api/hosts", blocked, headers=hdr_a)
+                assert code == 400, (code, blocked)
+
+            # Alice creates a password host (encrypted on disk) + an inline PEM host (ephemeral RAM only)
+            sample_pem = "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmU=\n-----END OPENSSH PRIVATE KEY-----"
+            code, created_pw = http_req(18787, "POST", "/api/hosts", {
+                "name": "Alice Prod",
+                "host": "203.0.113.20",
+                "user": "ubuntu",
+                "port": 22,
+                "authType": "password",
+                "password": "AliceSuperSecretPassword!",
+                "rememberCredentials": True,
+            }, headers=hdr_a)
+            assert code == 201 and created_pw["host"]["hasPassword"] is True and "password" not in created_pw["host"], created_pw
+
+            code, created_pem = http_req(18787, "POST", "/api/hosts", {
+                "name": "Alice Ephemeral",
+                "host": "203.0.113.21",
+                "user": "ubuntu",
+                "port": 2222,
+                "authType": "key_inline",
+                "privateKeyPem": sample_pem,
+                "rememberCredentials": False,
+            }, headers=hdr_a)
+            assert code == 201 and created_pem["host"]["hasPrivateKey"] is True and created_pem["host"]["rememberCredentials"] is False, created_pem
+            assert "privateKeyPem" not in created_pem["host"]
+
+            # Verify plaintext password & PEM never hit disk
+            alice_raw = server._hosts_file("u_9901").read_text(encoding="utf-8")
+            assert "AliceSuperSecretPassword!" not in alice_raw, "Plaintext password leaked to disk!"
+            assert "enc:v1:" in alice_raw, "Encrypted vault marker missing!"
+            assert "b3BlbnNzaC1rZXktdjE" not in alice_raw, "Ephemeral PEM should not be written to disk!"
+
+            # Verify runtime resolution + build_ssh_command temp PEM file creation & cleanup
+            resolved_pw = server.get_host_by_id(created_pw["host"]["id"], user_key="u_9901")
+            assert resolved_pw and resolved_pw["password"] == "AliceSuperSecretPassword!", resolved_pw
+            resolved_pem = server.get_host_by_id(created_pem["host"]["id"], user_key="u_9901")
+            assert resolved_pem and "BEGIN OPENSSH PRIVATE KEY" in resolved_pem["privateKeyPem"], resolved_pem
+            argv, _, cleanup = server.build_ssh_command(resolved_pem, remote_cmd="id", user_key="u_9901")
+            assert "-i" in argv and len(cleanup) == 1 and os.path.isfile(cleanup[0]), (argv, cleanup)
+            server._cleanup_temp_files(cleanup)
+            assert not os.path.exists(cleanup[0])
+
+            # Multi-tenant isolation: Bob sees zero hosts and cannot touch Alice's hosts
+            code, hb = http_req(18787, "GET", "/api/hosts", headers=hdr_b)
+            assert code == 200 and hb["hosts"] == [], hb
+            code, _ = http_req(18787, "DELETE", f"/api/hosts/{created_pw['host']['id']}", headers=hdr_b)
+            assert code == 404, code
+
+            # Deleting ephemeral host removes RAM credentials
+            code, _ = http_req(18787, "DELETE", f"/api/hosts/{created_pem['host']['id']}", headers=hdr_a)
+            assert code == 200
+            assert server._get_ephemeral_creds("u_9901", created_pem["host"]["id"]) == {}
+        finally:
+            server._verify_account_token = orig_verify
+            os.environ.pop("SERVOPS_CLOUD_MODE", None)
+            os.environ.pop("SERVOPS_VAULT_KEY", None)
+            os.environ["VPS_OPS_AUTH_URL"] = ""
+            server._clear_user_ephemeral_creds("u_9901")
+            server._clear_user_ephemeral_creds("u_9902")
+            for ukey in ("u_9901", "u_9902"):
+                udir = server.DATA_DIR / "users" / ukey
+                if udir.exists():
+                    shutil.rmtree(udir, ignore_errors=True)
 
         print("ALL E2E TESTS PASSED")
     finally:

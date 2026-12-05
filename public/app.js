@@ -1,9 +1,10 @@
-import { renderLegend, renderLineChart } from "/charts.js?v=20261206j";
+import { renderLegend, renderLineChart } from "/charts.js?v=20261206m";
 
 const state = {
+  cloudMode: false,
   hosts: [],
   hostStatus: {}, // hostId -> 'online' | 'offline' | 'unknown'
-  activeHostId: "local",
+  activeHostId: "",
   view: "monitor",
   windowSec: 0,
   pollMs: 2000,
@@ -126,7 +127,34 @@ function setStatusBadge(el, level, text) {
 }
 
 function activeHost() {
-  return state.hosts.find((h) => h.id === state.activeHostId) || state.hosts[0];
+  if (!state.hosts.length) return null;
+  return state.hosts.find((h) => h.id === state.activeHostId) || state.hosts[0] || null;
+}
+
+function applyCloudModeUI() {
+  const isCloud = Boolean(state.cloudMode);
+  $("btn-import-ssh")?.classList.toggle("hidden", isCloud);
+  const authSel = $("f-auth");
+  if (authSel) {
+    authSel.querySelectorAll('option[data-local-only="true"]').forEach((opt) => {
+      opt.hidden = isCloud;
+      opt.disabled = isCloud;
+    });
+  }
+}
+
+function syncEmptyFleetState() {
+  const isEmpty = state.hosts.length === 0;
+  $("empty-host-state")?.classList.toggle("hidden", !isEmpty);
+  $("filter-bar")?.classList.toggle("hidden", isEmpty || state.view !== "monitor");
+  $("telemetry-pane")?.classList.toggle("hidden", isEmpty);
+  $("exec-pane")?.classList.toggle("hidden", isEmpty);
+  $("agentic-pane")?.classList.toggle("hidden", isEmpty);
+  $("resizer-exec-height")?.classList.toggle("hidden", isEmpty);
+  $("btn-edit-host")?.classList.toggle("hidden", isEmpty);
+  if (isEmpty) {
+    $("error-banner")?.classList.add("hidden");
+  }
 }
 
 function renderHostList() {
@@ -188,7 +216,11 @@ function renderHostList() {
 
 function updateHeaderIdentity(metrics = null) {
   const h = activeHost();
-  if (!h) return;
+  if (!h) {
+    $("active-host-name").textContent = "No Server Connected";
+    $("active-host-meta").textContent = "Add a VPS host to start live telemetry & SSH";
+    return;
+  }
   $("active-host-name").textContent = h.name;
 
   const addr = h.authType === "local" ? `local://${h.user}` : `${h.user}@${h.host}:${h.port}`;
@@ -522,7 +554,7 @@ function disconnectSsh() {
 }
 
 function connectSsh() {
-  if (!state.term) return;
+  if (!state.term || !state.activeHostId) return;
   disconnectSsh();
   state.fitAddon?.fit();
   const cols = state.term.cols || 100;
@@ -565,12 +597,15 @@ function connectSsh() {
 // --- Task Runner & History ---
 
 async function loadTasksAndHistory() {
+  const histUrl = state.activeHostId
+    ? `/api/history?hostId=${encodeURIComponent(state.activeHostId)}`
+    : "/api/history";
   const [tRes, hRes] = await Promise.all([
     api("/api/tasks"),
-    api(`/api/history?hostId=${encodeURIComponent(state.activeHostId)}`),
+    api(histUrl),
   ]);
   state.tasks = tRes.tasks || [];
-  state.history = hRes.history || [];
+  state.history = state.activeHostId ? (hRes.history || []) : [];
   renderTasks();
   renderHistory();
 }
@@ -709,7 +744,7 @@ function displayExecRecord(rec) {
 
 async function executeTask(cmd) {
   const trimmed = cmd.trim();
-  if (!trimmed) return;
+  if (!trimmed || !state.activeHostId) return;
   const runBtn = $("btn-run-cmd");
   runBtn.disabled = true;
   $("exec-meta").textContent = `Running: ${trimmed}`;
@@ -736,16 +771,18 @@ async function loadHosts() {
   const res = await api("/api/hosts");
   state.hosts = res.hosts || [];
   if (!state.hosts.some((h) => h.id === state.activeHostId)) {
-    state.activeHostId = state.hosts[0]?.id || "local";
+    state.activeHostId = state.hosts[0]?.id || "";
   }
   renderHostList();
   updateHeaderIdentity();
+  syncEmptyFleetState();
 }
 
 function selectHost(hostId) {
   toggleDrawer(false);
-  if (state.activeHostId === hostId) return;
-  state.activeHostId = hostId;
+  const nextId = hostId || "";
+  if (state.activeHostId === nextId && nextId !== "") return;
+  state.activeHostId = nextId;
   state.lastMetrics = null;
   state.agentDetect = null;
   state.agentModeOverride = null;
@@ -759,6 +796,8 @@ function selectHost(hostId) {
   state.term?.reset();
   renderHostList();
   updateHeaderIdentity();
+  syncEmptyFleetState();
+  if (!state.activeHostId) return;
   pollMetricsOnce();
   loadTasksAndHistory();
   if (state.view === "agentic") {
@@ -772,18 +811,35 @@ function syncAuthFields() {
   const auth = $("f-auth").value;
   $("f-key-wrap").classList.toggle("hidden", auth !== "key");
   $("f-pw-wrap").classList.toggle("hidden", auth !== "password");
+  $("f-key-pem-wrap")?.classList.toggle("hidden", auth !== "key_inline");
+  $("f-remember-wrap")?.classList.toggle("hidden", auth !== "password" && auth !== "key_inline");
 }
 
 function openHostModal(host = null) {
+  applyCloudModeUI();
   state.editingHostId = host ? host.id : null;
   $("host-modal-title").textContent = host ? `Configure: ${host.name}` : "Add VPS Host";
   $("f-name").value = host?.name || "";
-  $("f-auth").value = host?.authType === "local" ? "agent" : (host?.authType || "key");
+  const defaultAuth = state.cloudMode ? "key_inline" : "key";
+  let authVal = host?.authType === "local" ? (state.cloudMode ? "key_inline" : "agent") : (host?.authType || defaultAuth);
+  if (state.cloudMode && (authVal === "key" || authVal === "agent")) {
+    authVal = "key_inline";
+  }
+  $("f-auth").value = authVal;
   $("f-host").value = host?.host || "";
   $("f-port").value = host?.port || 22;
   $("f-user").value = host?.user || "root";
   $("f-key").value = host?.keyPath || "~/.ssh/id_ed25519";
   $("f-pw").value = "";
+  if ($("f-key-pem")) {
+    $("f-key-pem").value = "";
+    $("f-key-pem").placeholder = host?.hasPrivateKey
+      ? "Private key saved in vault (leave blank to keep existing)"
+      : "-----BEGIN OPENSSH PRIVATE KEY-----\nPaste your private key\n-----END OPENSSH PRIVATE KEY-----";
+  }
+  if ($("f-remember")) {
+    $("f-remember").checked = host ? host.rememberCredentials !== false : true;
+  }
   $("host-test-result").classList.add("hidden");
   $("btn-delete-host").classList.toggle("hidden", !host || host.id === "local");
   syncAuthFields();
@@ -912,6 +968,7 @@ function selectedVpsAgent() {
 }
 
 async function detectVpsAgents() {
+  if (!state.activeHostId) return;
   const pill = $("agent-conn-pill");
   pill.classList.remove("status-online", "status-offline");
   pill.classList.add("status-neutral");
@@ -1728,6 +1785,8 @@ function switchWorkspaceView(viewName) {
   state.view = viewName;
   const body = $("workspace-body");
   body.className = `workspace-body view-${state.view}`;
+  syncEmptyFleetState();
+  if (!state.hosts.length) return;
   $("filter-bar").classList.toggle("hidden", state.view === "ssh" || state.view === "tasks" || state.view === "agentic");
   if (state.view === "agentic") {
     if (!state.agentDetect) detectVpsAgents();
@@ -1794,8 +1853,8 @@ function buildCommandPaletteItems(query) {
 
   items.push(
     { group: "Actions", label: "Add VPS Host", sub: "Configure new SSH target", run: () => openHostModal(null) },
-    { group: "Actions", label: "Import ~/.ssh/config", sub: "Scan local SSH config", run: () => openImportModal() },
-    { group: "Actions", label: "Configure Active Host", sub: activeHost()?.name || "Current server", run: () => openHostModal(activeHost()) },
+    ...(state.cloudMode ? [] : [{ group: "Actions", label: "Import ~/.ssh/config", sub: "Scan local SSH config", run: () => openImportModal() }]),
+    ...(activeHost() ? [{ group: "Actions", label: "Configure Active Host", sub: activeHost().name, run: () => openHostModal(activeHost()) }] : []),
     { group: "Actions", label: "Connect Interactive SSH", sub: "Open PTY WebSocket", run: () => { switchWorkspaceView("ssh"); connectSsh(); } },
     { group: "Actions", label: "New Agentic AI Task", sub: "Open Mission Control", run: () => { switchWorkspaceView("agentic"); newAgentTask(); } },
     { group: "Actions", label: "Agent Connection Settings", sub: "VPS agents & API keys", run: () => { switchWorkspaceView("agentic"); $("agent-conn-modal").showModal(); } },
@@ -2428,7 +2487,11 @@ function wireEvents() {
 
   // Modals
   $("btn-add-host").addEventListener("click", () => openHostModal(null));
-  $("btn-edit-host").addEventListener("click", () => openHostModal(activeHost()));
+  $("btn-empty-add-host")?.addEventListener("click", () => openHostModal(null));
+  $("btn-edit-host").addEventListener("click", () => {
+    const h = activeHost();
+    if (h) openHostModal(h);
+  });
   $("btn-close-host-modal").addEventListener("click", () => $("host-modal").close());
   $("btn-import-ssh").addEventListener("click", openImportModal);
   $("btn-close-import-modal").addEventListener("click", () => $("import-modal").close());
@@ -2436,16 +2499,20 @@ function wireEvents() {
 
   $("host-form").addEventListener("submit", async (ev) => {
     ev.preventDefault();
+    const authType = state.editingHostId === "local" ? "local" : $("f-auth").value;
     const payload = {
       name: $("f-name").value.trim(),
-      authType: state.editingHostId === "local" ? "local" : $("f-auth").value,
+      authType,
       host: $("f-host").value.trim(),
       port: Number($("f-port").value),
       user: $("f-user").value.trim(),
-      keyPath: $("f-key").value.trim(),
+      keyPath: authType === "key" ? $("f-key").value.trim() : "",
+      rememberCredentials: $("f-remember") ? Boolean($("f-remember").checked) : true,
     };
     const pw = $("f-pw").value;
     if (pw) payload.password = pw;
+    const pem = $("f-key-pem")?.value?.trim() || "";
+    if (pem) payload.privateKeyPem = pem;
 
     try {
       let saved;
@@ -2471,11 +2538,11 @@ function wireEvents() {
   });
 
   $("btn-delete-host").addEventListener("click", async () => {
-    if (!state.editingHostId || state.editingHostId === "local") return;
+    if (!state.editingHostId || (state.editingHostId === "local" && !state.cloudMode)) return;
     await api(`/api/hosts/${encodeURIComponent(state.editingHostId)}`, { method: "DELETE" });
     $("host-modal").close();
     await loadHosts();
-    selectHost(state.hosts[0]?.id || "local");
+    selectHost(state.hosts[0]?.id || "");
   });
 
   // Debounced resize + visibility-aware polling
@@ -2778,8 +2845,22 @@ async function bootAuth() {
   wireEvents();
   wireAccountGate();
   try {
+    const infoRes = await fetch("/api/app-info");
+    if (infoRes.ok) {
+      const info = await infoRes.json().catch(() => ({}));
+      state.cloudMode = Boolean(info.cloudMode);
+      applyCloudModeUI();
+    }
+  } catch {
+    // ignore app-info fetch error
+  }
+  try {
     const res = await fetch("/api/account/me");
     const data = await res.json().catch(() => ({}));
+    if (typeof data.cloudMode === "boolean") {
+      state.cloudMode = data.cloudMode;
+      applyCloudModeUI();
+    }
     if (res.ok && data.ok) {
       if (data.user) updateAccountBadge(data.user);
       showAccountGate(false);

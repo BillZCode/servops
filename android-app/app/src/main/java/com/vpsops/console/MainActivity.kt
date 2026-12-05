@@ -56,7 +56,7 @@ class MainActivity : Activity() {
     companion object {
         private const val REQ_PICK_KEY = 4001
 
-        private const val DEFAULT_AUTH_URL = "https://auth.example.com/vps-ops-auth"
+        private const val DEFAULT_AUTH_URL = "https://servops.my.id/vps-ops-auth"
 
         // Mirrors the web console palette so both surfaces read as one product.
         private const val C_BG = 0xFF0B0C0E.toInt()

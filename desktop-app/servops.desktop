@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=ServOps Console
+Comment=Self-hosted Linux VPS Telemetry, SSH PTY & Agentic AI Console
+Exec=servops
+Icon=servops
+Terminal=false
+Categories=System;Utility;Network;
+StartupWMClass=ServOps Console

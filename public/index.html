@@ -9,7 +9,7 @@
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" href="/icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="/vendor/xterm.css" />
-  <link rel="stylesheet" href="/styles.css?v=20261206k" />
+  <link rel="stylesheet" href="/styles.css?v=20261206m" />
 </head>
 <body>
   <!-- First-open Landing & Account Gate -->
@@ -170,9 +170,31 @@ LISTEN 0 128  0.0.0.0:22    0.0.0.0:*  users:(("sshd",pid=912))</pre>
           </div>
           <div class="readout-cell">
             <span class="readout-k">Storage</span>
-            <span class="readout-v">SQLite · PBKDF2</span>
+            <span class="readout-v">SQLite · Vault</span>
           </div>
           <svg class="readout-spark" id="gate-auth-spark" viewBox="0 0 560 44" preserveAspectRatio="none" aria-hidden="true"></svg>
+        </div>
+
+        <!-- Native Desktop & Mobile Clients -->
+        <div class="gate-downloads" aria-label="Native client downloads">
+          <div class="gate-downloads-head">
+            <span class="gate-downloads-label">Native apps</span>
+            <span class="gate-downloads-note">Run directly on your device with local encrypted SSH vault</span>
+          </div>
+          <div class="gate-downloads-links">
+            <a class="gate-dl-btn" href="https://github.com/BillZCode/servops/releases/latest" target="_blank" rel="noopener">
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+              <span>Android APK</span>
+            </a>
+            <a class="gate-dl-btn" href="https://github.com/BillZCode/servops/releases/latest" target="_blank" rel="noopener">
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+              <span>Windows EXE</span>
+            </a>
+            <a class="gate-dl-btn" href="https://github.com/BillZCode/servops/releases/latest" target="_blank" rel="noopener">
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+              <span>Linux AppImage</span>
+            </a>
+          </div>
         </div>
       </div>
 
@@ -385,6 +407,23 @@ LISTEN 0 128  0.0.0.0:22    0.0.0.0:*  users:(("sshd",pid=912))</pre>
 
       <!-- Workspace Body -->
       <div id="workspace-body" class="workspace-body view-monitor">
+        <!-- Empty Fleet State (Cloud Mode / zero hosts) -->
+        <section id="empty-host-state" class="empty-host-state hidden" aria-label="No servers configured">
+          <div class="empty-host-card">
+            <div class="empty-host-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/><line x1="6" y1="7" x2="6.01" y2="7"/><line x1="6" y1="17" x2="6.01" y2="17"/></svg>
+            </div>
+            <h2>No servers connected yet</h2>
+            <p>Add your first Linux VPS using an SSH private key (PEM) or password. Credentials are encrypted in your private vault or kept in session-only RAM.</p>
+            <div class="empty-host-actions">
+              <button id="btn-empty-add-host" class="btn btn-primary btn-sm icon-btn-label" type="button">
+                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                <span>Add your first VPS</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
         <!-- Telemetry Pane -->
         <section id="telemetry-pane" class="telemetry-pane" aria-label="Server Telemetry">
           <!-- KPI Stat Strip -->
@@ -876,9 +915,10 @@ LISTEN 0 128  0.0.0.0:22    0.0.0.0:*  users:(("sshd",pid=912))</pre>
         <label class="field">
           <span>Auth method</span>
           <select id="f-auth">
-            <option value="key">SSH Key file</option>
-            <option value="agent">SSH Agent / default keys</option>
+            <option value="key_inline">SSH Private Key (Paste PEM)</option>
             <option value="password">Password (SSH_ASKPASS)</option>
+            <option value="key" data-local-only="true">SSH Key file (local path)</option>
+            <option value="agent" data-local-only="true">SSH Agent / default keys</option>
           </select>
         </label>
 
@@ -905,6 +945,16 @@ LISTEN 0 128  0.0.0.0:22    0.0.0.0:*  users:(("sshd",pid=912))</pre>
         <label id="f-pw-wrap" class="field hidden">
           <span>SSH password</span>
           <input id="f-pw" type="password" placeholder="Leave blank to keep existing" autocomplete="new-password" />
+        </label>
+
+        <label id="f-key-pem-wrap" class="field field-span-2 hidden">
+          <span>SSH private key (PEM)</span>
+          <textarea id="f-key-pem" class="preset-cmd-input" rows="4" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----&#10;Paste your private key (leave blank to keep existing)&#10;-----END OPENSSH PRIVATE KEY-----"></textarea>
+        </label>
+
+        <label id="f-remember-wrap" class="field-check field-span-2 hidden">
+          <input id="f-remember" type="checkbox" checked />
+          <span>Save credentials encrypted in vault <small>(uncheck to keep in session-only RAM)</small></span>
         </label>
       </div>
 
@@ -982,6 +1032,6 @@ LISTEN 0 128  0.0.0.0:22    0.0.0.0:*  users:(("sshd",pid=912))</pre>
   <script src="/vendor/gsap.min.js"></script>
   <script src="/vendor/xterm.js"></script>
   <script src="/vendor/addon-fit.js"></script>
-  <script type="module" src="/app.js?v=20261206j"></script>
+  <script type="module" src="/app.js?v=20261206m"></script>
 </body>
 </html>

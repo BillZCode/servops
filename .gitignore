@@ -6,12 +6,21 @@ data/
 .env
 .env.*
 .tunnel.env
+.vault.env
 *.pem
 *.key
 *.crt
 *.p12
 *.jks
 *.keystore
+
+# Desktop packaging / PyInstaller / AppImage
+dist/
+build/
+*.spec
+*.AppImage
+*.exe
+release-assets/
 
 # Python
 __pycache__/

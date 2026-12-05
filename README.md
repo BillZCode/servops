@@ -1,6 +1,9 @@
-# ServOps (`v1.0.0`)
+# ServOps (`v1.1.0`)
 
-**Self-hosted Linux VPS control plane** — zero-dependency Python 3 backend + offline-first web console for real-time server telemetry, interactive WebSocket SSH terminals, quick command presets, and human-in-the-loop Agentic AI automation.
+**Online & self-hosted Linux VPS control plane** — zero-dependency Python 3 backend + offline-first web console + native desktop & Android apps for real-time server telemetry, interactive WebSocket SSH terminals, quick command presets, and human-in-the-loop Agentic AI automation.
+
+- **Use Online**: [https://servops.my.id](https://servops.my.id) — multi-tenant cloud mode with per-user isolated storage, encrypted credential vault, and optional session-only RAM credentials.
+- **Native Clients**: Download prebuilt **Android APK**, **Windows EXE**, and **Linux AppImage** from [GitHub Releases](https://github.com/BillZCode/servops/releases/latest) — runs locally on your machine with keys kept in your local encrypted vault (`~/.servops/data/`).
 
 ## Features
 
@@ -11,23 +14,32 @@
   - 3-pane orchestration workspace (Threads Rail · Execution Stage & Composer · Steps/Artifacts/Context Inspector).
   - Auto-detects locally installed VPS agents & models (`Hermes`, `OpenClaw`, `ZeroClaw`, `Claude`, `Codex`, `Ollama`, `Gemini`, `Aider`) or connects via external API key (Anthropic, OpenAI, Google Gemini, or OpenAI-compatible custom endpoint).
   - Human-in-the-loop (**HITL**) approval gate before executing shell commands, plus optional auto-run mode.
+- **Cloud Multi-Tenant Mode & Authenticated Credential Vault**:
+  - Isolates hosts, tasks, execution history, agent configs, agent threads, metrics, and SSH control sockets per authenticated user (`data/users/u_<id>/`).
+  - Encrypts SSH passwords, pasted SSH private keys (PEM), and LLM API keys at rest with zero-dependency authenticated encryption (`HMAC-SHA256` keystream + Encrypt-then-MAC `enc:v1:`).
+  - Optional **Session-only RAM** mode so SSH credentials are never written to disk and are automatically wiped on logout.
+  - When `SERVOPS_CLOUD_MODE=1`, blocks local shell execution, SSH agent forwarding, server-side key paths, and `~/.ssh/config` import.
 - **IDE-Grade Ergonomics**:
   - Draggable splitters across panels (server sidebar, agent threads rail, inspector, task presets) with `localStorage` persistence and double-click reset.
   - Collapsible server sidebar (`Ctrl+B`), keyboard Command Palette (`Ctrl+K`), dual Dark/Light theme, and 100% self-hosted fonts & vendor assets (zero external CDN calls).
-- **Optional Self-Hosted Account Auth (`vps-auth-server/`)**: Standalone Python 3 + SQLite authentication service with salted PBKDF2 password hashing.
-- **Android Companion Source (`android-app/`)**: Native Kotlin Android project included in the repository.
+- **Native Clients**:
+  - `desktop-app/`: PyWebView + PyInstaller desktop wrapper for **Windows `.exe`** and **Linux `.AppImage`**.
+  - `android-app/`: Native Kotlin Android companion app (**`.apk`**).
+  - Automated multi-platform builds via GitHub Actions (`.github/workflows/release.yml`).
 
 ## Architecture
 
 ```text
 servops/
-├── server.py              # Zero-dependency HTTP/WebSocket PTY & telemetry server
+├── server.py              # Zero-dependency multi-tenant HTTP/WS PTY, vault & telemetry server
 ├── agent.py               # VPS AI agent detector & HITL tool-execution loop
 ├── start.sh               # Local / LAN launcher script
-├── test_server.py         # End-to-end API, validation, WebSocket PTY & agent tests
+├── test_server.py         # End-to-end API, vault, cloud multi-tenant, WS PTY & agent tests
 ├── public/                # Self-hosted frontend (HTML, CSS, vanilla ESM JS, SVG charts, fonts)
+├── desktop-app/           # Native Windows EXE & Linux AppImage launcher (PyWebView + PyInstaller)
 ├── vps-auth-server/       # Standalone SQLite + PBKDF2 account auth server & systemd unit
 ├── android-app/           # Native Kotlin Android companion app source
+├── .github/workflows/     # Automated test + APK / EXE / AppImage release pipeline
 ├── LICENSE                # MIT License
 └── THIRD_PARTY_NOTICES.md # Vendored library & font licenses
 ```
@@ -74,6 +86,8 @@ WorkingDirectory=/opt/servops
 Environment=VPS_OPS_HOST=127.0.0.1
 Environment=VPS_OPS_PORT=8787
 Environment=VPS_OPS_AUTH_URL=http://127.0.0.1:8790
+Environment=SERVOPS_CLOUD_MODE=1
+EnvironmentFile=-/opt/servops/.vault.env
 ExecStart=/usr/bin/python3 /opt/servops/server.py
 Restart=always
 RestartSec=3
@@ -92,6 +106,10 @@ Proxy `/` to `http://127.0.0.1:8787` (with WebSocket `Upgrade` / `Connection` he
 | `VPS_OPS_PORT` | `8787` | Listening port |
 | `VPS_OPS_TOKEN` | *(unset)* | Optional static PIN/bearer token gate for LAN mode |
 | `VPS_OPS_AUTH_URL` | *(unset)* | URL of `vps-auth-server` (e.g. `http://127.0.0.1:8790`). Leave unset to run without account login |
+| `SERVOPS_CLOUD_MODE` | `0` | Set to `1` for public multi-tenant deployments (disables local host, server-side SSH keys, and `~/.ssh/config` import) |
+| `SERVOPS_VAULT_KEY` | *(auto-generated)* | Master encryption secret for stored SSH passwords, inline PEM keys, and API keys (auto-generates `data/.vault.key` `0600` if unset) |
+| `SERVOPS_DATA_DIR` | `./data` | Custom directory for encrypted host configs, history, and per-user data |
+| `SERVOPS_PUBLIC_DIR` | `./public` | Custom static frontend asset directory (used by PyInstaller desktop bundles) |
 
 ## Verification & Testing
 
