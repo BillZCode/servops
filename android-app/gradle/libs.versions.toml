@@ -1,0 +1,11 @@
+[versions]
+androidGradlePlugin = "9.0.1"
+jsch = "0.2.21"
+eddsa = "0.3.0"
+
+[libraries]
+jsch = { module = "com.github.mwiede:jsch", version.ref = "jsch" }
+eddsa = { module = "net.i2p.crypto:eddsa", version.ref = "eddsa" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "androidGradlePlugin" }

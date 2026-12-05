@@ -1,0 +1,16 @@
+[Unit]
+Description=VPS Ops Console Account Database & Auth API
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/vps-ops-auth
+Environment=AUTH_HOST=0.0.0.0
+Environment=AUTH_PORT=8790
+Environment=AUTH_DB=/opt/vps-ops-auth/accounts.db
+ExecStart=/usr/bin/python3 /opt/vps-ops-auth/auth_server.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

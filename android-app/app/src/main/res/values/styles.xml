@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.VpsOps" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0b0c0e</item>
+        <item name="android:colorBackground">#0b0c0e</item>
+        <item name="android:statusBarColor">#121417</item>
+        <item name="android:navigationBarColor">#0b0c0e</item>
+        <item name="android:colorAccent">#338ced</item>
+        <item name="android:textColorPrimary">#f3f5f7</item>
+        <item name="android:textColorSecondary">#a6adb7</item>
+    </style>
+</resources>

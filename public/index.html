@@ -1,0 +1,987 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="theme-color" content="#0a0b0d" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>VPS Ops Console</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/vendor/xterm.css" />
+  <link rel="stylesheet" href="/styles.css?v=20261206i" />
+</head>
+<body>
+  <!-- First-open Landing & Account Gate -->
+  <section id="account-gate" class="account-gate hidden" aria-label="VPS Ops Welcome and Authentication">
+    <header class="gate-topbar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 128 128" aria-hidden="true">
+          <rect width="128" height="128" rx="28" class="brand-tile"/>
+          <rect x="20" y="25" width="88" height="33" rx="7" class="brand-box brand-box-accent" stroke-width="6"/>
+          <rect x="20" y="70" width="88" height="33" rx="7" class="brand-box" stroke-width="6"/>
+          <circle cx="38" cy="41.5" r="5.5" fill="#10b981"/>
+          <circle cx="38" cy="86.5" r="5.5" fill="#14b8a6"/>
+          <path d="M56 41.5h36M56 86.5h24" stroke="#9ca3af" stroke-width="6" stroke-linecap="round"/>
+        </svg>
+        <span>VPS Ops</span>
+        <span class="brand-tag">Console</span>
+      </div>
+
+      <div class="gate-topbar-right">
+        <div class="gate-node-pill" aria-live="polite">
+          <span class="readout-status" id="gate-auth-status">
+            <span class="dot" aria-hidden="true"></span>
+            <span id="gate-auth-text">Checking…</span>
+          </span>
+        </div>
+        <button id="btn-gate-theme" class="btn btn-ghost btn-sm icon-btn-label" type="button" aria-label="Toggle color theme">
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          <span class="theme-toggle-text">Light</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="auth-shell">
+      <!-- Left: Editorial Infrastructure Showcase -->
+      <div class="auth-aside">
+        <div class="auth-pitch">
+          <p class="auth-eyebrow">Self-hosted Linux fleet control plane</p>
+          <h1 class="auth-title">Operate every server from one calm console.</h1>
+          <p class="auth-copy">Stream live CPU, memory, disk, and socket telemetry, open a native PTY shell over WebSocket, and delegate diagnostics to AI agents running directly on your VPS.</p>
+        </div>
+
+        <!-- Interactive Console Architecture Preview -->
+        <figure class="gate-preview" data-sample="true">
+          <div class="gate-preview-bar">
+            <div class="gate-preview-tabs" role="tablist" aria-label="Console preview modes">
+              <button type="button" class="gate-preview-tab active" data-preview="telemetry" role="tab" aria-selected="true">
+                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                <span>Telemetry</span>
+              </button>
+              <button type="button" class="gate-preview-tab" data-preview="ssh" role="tab" aria-selected="false">
+                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                <span>SSH PTY</span>
+              </button>
+              <button type="button" class="gate-preview-tab" data-preview="agent" role="tab" aria-selected="false">
+                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>
+                <span>Agent Run</span>
+              </button>
+            </div>
+            <figcaption class="gate-preview-badge">Sample preview</figcaption>
+          </div>
+
+          <div class="gate-preview-body">
+            <!-- Telemetry preview panel -->
+            <div class="gate-preview-pane" data-preview-pane="telemetry">
+              <div class="gp-metrics">
+                <div class="gp-metric">
+                  <span class="gp-k">CPU</span>
+                  <strong class="gp-v">18.4%</strong>
+                  <span class="gp-s">user 14.2% · sys 3.8%</span>
+                </div>
+                <div class="gp-metric">
+                  <span class="gp-k">Memory</span>
+                  <strong class="gp-v">61.2%</strong>
+                  <span class="gp-s">4.9 GB / 8.0 GB</span>
+                </div>
+                <div class="gp-metric">
+                  <span class="gp-k">Load 1m</span>
+                  <strong class="gp-v">0.42</strong>
+                  <span class="gp-s">4 vCPU · Healthy</span>
+                </div>
+              </div>
+              <svg class="gp-chart" viewBox="0 0 460 76" preserveAspectRatio="none" aria-hidden="true">
+                <line x1="0" y1="20" x2="460" y2="20" stroke="var(--gridline)" stroke-dasharray="3 3" stroke-width="1"/>
+                <line x1="0" y1="48" x2="460" y2="48" stroke="var(--gridline)" stroke-dasharray="3 3" stroke-width="1"/>
+                <path d="M0,56 L38,52 L76,49 L114,54 L152,42 L190,46 L228,34 L266,38 L304,31 L342,36 L380,26 L418,30 L460,24 L460,76 L0,76 Z" fill="var(--accent-soft)"/>
+                <path d="M0,56 L38,52 L76,49 L114,54 L152,42 L190,46 L228,34 L266,38 L304,31 L342,36 L380,26 L418,30 L460,24" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round"/>
+                <path d="M0,66 L38,63 L76,65 L114,61 L152,59 L190,62 L228,57 L266,60 L304,54 L342,58 L380,55 L418,52 L460,50" fill="none" stroke="var(--series-2)" stroke-width="1.5" stroke-linejoin="round"/>
+                <circle cx="456" cy="24" r="3.5" fill="var(--series-1)" stroke="var(--surface-1)" stroke-width="2"/>
+              </svg>
+            </div>
+
+            <!-- SSH preview panel -->
+            <div class="gate-preview-pane hidden" data-preview-pane="ssh">
+              <pre class="gp-terminal"><span class="gp-prompt">root@prod-sgp-01</span>:<span class="gp-path">~</span># systemctl status nginx --no-pager -l
+● nginx.service - A high performance web server
+     Loaded: loaded (/lib/systemd/system/nginx.service; enabled)
+     Active: <span class="gp-ok">active (running)</span> since Tue 2026-12-01 04:12:08 UTC
+   Main PID: 1184 (nginx) · Memory: 14.8M · Tasks: 5
+
+<span class="gp-prompt">root@prod-sgp-01</span>:<span class="gp-path">~</span># ss -tulnp | head -n 3
+LISTEN 0 511  0.0.0.0:443   0.0.0.0:*  users:(("nginx",pid=1185))
+LISTEN 0 128  0.0.0.0:22    0.0.0.0:*  users:(("sshd",pid=912))</pre>
+            </div>
+
+            <!-- Agentic preview panel -->
+            <div class="gate-preview-pane hidden" data-preview-pane="agent">
+              <div class="gp-agent-flow">
+                <div class="gp-agent-step">
+                  <span class="gp-step-num">01</span>
+                  <div class="gp-step-main">
+                    <span class="gp-step-title">Inspect nginx upstream errors</span>
+                    <code>journalctl -u nginx -n 40 --no-pager</code>
+                  </div>
+                  <span class="exit-badge ok">42 ms</span>
+                </div>
+                <div class="gp-agent-step">
+                  <span class="gp-step-num">02</span>
+                  <div class="gp-step-main">
+                    <span class="gp-step-title">Verify worker socket permissions</span>
+                    <code>ls -la /run/php/php8.3-fpm.sock</code>
+                  </div>
+                  <span class="exit-badge ok">18 ms</span>
+                </div>
+                <div class="gp-agent-approval">
+                  <span class="gp-approval-tag">Approval gate</span>
+                  <code>systemctl reload nginx</code>
+                </div>
+              </div>
+            </div>
+          </div>
+        </figure>
+
+        <!-- Concise Specification List (non-repetitive architectural list) -->
+        <dl class="auth-points">
+          <div>
+            <dt>Live Telemetry</dt>
+            <dd>CPU, memory, load, filesystems, processes, and listening sockets polled over SSH.</dd>
+          </div>
+          <div>
+            <dt>WebSocket PTY</dt>
+            <dd>Full xterm.js terminal with touch accessory keybar and zero extra SSH daemons.</dd>
+          </div>
+          <div>
+            <dt>Agentic Mission Control</dt>
+            <dd>Auto-detects Hermes, OpenClaw, Claude, Ollama, or uses your API key with step-by-step approvals.</dd>
+          </div>
+        </dl>
+
+        <!-- Live Auth Node Telemetry Strip -->
+        <div class="auth-readout" aria-label="Live authentication node status">
+          <div class="readout-cell">
+            <span class="readout-k">Auth node</span>
+            <span id="gate-auth-host" class="readout-v mono">Self-hosted</span>
+          </div>
+          <div class="readout-cell">
+            <span class="readout-k">Transport</span>
+            <span class="readout-v">HTTPS · Encrypted</span>
+          </div>
+          <div class="readout-cell">
+            <span class="readout-k">Storage</span>
+            <span class="readout-v">SQLite · PBKDF2</span>
+          </div>
+          <svg class="readout-spark" id="gate-auth-spark" viewBox="0 0 560 44" preserveAspectRatio="none" aria-hidden="true"></svg>
+        </div>
+      </div>
+
+      <!-- Right: Sign In / Create Account Panel -->
+      <div class="account-card">
+        <div class="account-inner">
+          <div class="account-header">
+            <h2 id="acc-form-title" class="account-heading">Sign in to Console</h2>
+            <p id="acc-form-sub" class="account-sub">Authenticate against your self-hosted auth node to manage servers and agents.</p>
+          </div>
+
+          <div class="account-tabs" role="tablist" aria-label="Authentication mode">
+            <button id="acc-tab-login" class="auth-tab-btn active" type="button" role="tab" aria-selected="true">Sign in</button>
+            <button id="acc-tab-register" class="auth-tab-btn" type="button" role="tab" aria-selected="false">Create account</button>
+          </div>
+
+          <form id="account-form" class="account-form" novalidate>
+            <label class="field">
+              <span id="acc-user-label">Username or email</span>
+              <input id="acc-user" type="text" required autocomplete="username" placeholder="operator@domain.com" />
+            </label>
+
+            <label id="acc-email-wrap" class="field hidden">
+              <span>Email address</span>
+              <input id="acc-email" type="email" autocomplete="email" placeholder="name@domain.com" />
+            </label>
+
+            <div class="field">
+              <div class="field-label-row">
+                <label for="acc-pw">Password</label>
+                <button id="btn-toggle-pw" class="field-action-btn" type="button" aria-label="Show password">Show</button>
+              </div>
+              <input id="acc-pw" type="password" required autocomplete="current-password" placeholder="At least 6 characters" />
+              <div id="acc-pw-strength" class="pw-strength hidden" aria-live="polite">
+                <div class="pw-strength-bars"><span></span><span></span><span></span></div>
+                <span id="acc-pw-strength-text" class="pw-strength-text"></span>
+              </div>
+            </div>
+
+            <label id="acc-confirm-wrap" class="field hidden">
+              <span>Confirm password</span>
+              <input id="acc-confirm" type="password" autocomplete="new-password" placeholder="Repeat your password" />
+            </label>
+
+            <details class="auth-advanced">
+              <summary>Advanced: custom auth server URL</summary>
+              <label class="field auth-url-field">
+                <span>Override endpoint only if you host the auth node separately</span>
+                <input id="acc-url" type="text" placeholder="https://your-domain.example/vps-ops-auth" />
+              </label>
+            </details>
+
+            <div id="acc-error" class="form-alert hidden" role="alert"></div>
+
+            <button id="acc-submit" class="btn btn-primary btn-auth" type="submit">Sign in</button>
+          </form>
+
+          <p class="account-foot">Accounts are stored in SQLite on your self-hosted auth node over HTTPS. Passwords are salted and hashed with PBKDF2 before storage.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="sidebar-backdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
+
+  <!-- Main Authenticated Console Shell -->
+  <div id="app-shell" class="app-shell">
+    <!-- Left Sidebar: Server Inventory -->
+    <aside id="sidebar" class="sidebar" aria-label="VPS Inventory">
+      <div class="sidebar-header">
+        <div class="brand">
+          <svg class="brand-mark" viewBox="0 0 128 128" aria-hidden="true">
+            <rect width="128" height="128" rx="28" class="brand-tile"/>
+            <rect x="20" y="25" width="88" height="33" rx="7" class="brand-box brand-box-accent" stroke-width="6"/>
+            <rect x="20" y="70" width="88" height="33" rx="7" class="brand-box" stroke-width="6"/>
+            <circle cx="38" cy="41.5" r="5.5" fill="#10b981"/>
+            <circle cx="38" cy="86.5" r="5.5" fill="#14b8a6"/>
+            <path d="M56 41.5h36M56 86.5h24" stroke="#9ca3af" stroke-width="6" stroke-linecap="round"/>
+          </svg>
+          <span>VPS Ops</span>
+        </div>
+        <div class="sidebar-header-actions">
+          <button id="btn-add-host" class="btn btn-primary btn-xs icon-btn-label" type="button" title="Add a new VPS host">
+            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+            <span>Add VPS</span>
+          </button>
+          <button id="btn-sidebar-close" class="btn btn-ghost btn-xs sidebar-toggle-btn" type="button" title="Collapse sidebar (Ctrl+B)" aria-label="Collapse server sidebar">
+            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><path d="m16 15-3-3 3-3"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="sidebar-controls">
+        <div class="sidebar-search-wrap">
+          <svg class="ui-icon search-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="host-search" class="sidebar-search" type="search" placeholder="Filter servers…" aria-label="Filter servers" autocomplete="off" />
+        </div>
+        <div class="sidebar-subactions">
+          <span id="host-count-summary" class="sidebar-section-label">Servers</span>
+          <button id="btn-import-ssh" class="btn btn-ghost btn-xs" type="button" title="Import hosts from ~/.ssh/config">Import SSH</button>
+        </div>
+      </div>
+
+      <div id="host-list" class="host-list" role="listbox" aria-label="Configured Servers"></div>
+
+      <div class="sidebar-footer">
+        <div id="account-badge-row" class="account-badge-row hidden">
+          <span id="account-avatar" class="account-avatar" aria-hidden="true">OP</span>
+          <span id="account-user-label" class="host-item-addr"></span>
+          <button id="btn-account-logout" class="btn btn-ghost btn-xs" type="button" title="Sign out">Logout</button>
+        </div>
+        <div class="shortcut-hint">
+          <span><kbd>Ctrl</kbd><kbd>K</kbd> Palette</span>
+          <span><kbd>Ctrl</kbd><kbd>`</kbd> SSH</span>
+        </div>
+      </div>
+    </aside>
+
+    <div id="resizer-sidebar" class="pane-resizer pane-resizer-v resizer-sidebar" role="separator" aria-orientation="vertical" aria-label="Resize server sidebar" tabindex="0" title="Drag to resize · Double-click to reset"></div>
+
+    <!-- Main Workspace -->
+    <main class="main-pane">
+      <!-- Top Context Header -->
+      <header class="topbar">
+        <div class="host-identity">
+          <div class="host-title-row">
+            <button id="btn-sidebar-toggle" class="btn btn-ghost btn-xs desktop-only sidebar-toggle-btn" type="button" title="Toggle sidebar (Ctrl+B)" aria-label="Toggle server sidebar" aria-expanded="true">
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+            </button>
+            <button id="btn-mobile-menu" class="btn btn-ghost btn-xs mobile-only icon-btn-label" type="button" aria-label="Open server list" aria-expanded="false">
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+              <span>Servers</span>
+            </button>
+            <h1 id="active-host-name" class="host-name">Local Machine</h1>
+          </div>
+          <div id="active-host-meta" class="host-meta">127.0.0.1 · —</div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="segmented-tabs" role="tablist" aria-label="Workspace View">
+            <button class="tab-btn active" data-view="monitor" role="tab" aria-selected="true" type="button">
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+              <span>Telemetry</span>
+            </button>
+            <button class="tab-btn" data-view="ssh" role="tab" aria-selected="false" type="button">
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+              <span>SSH</span>
+            </button>
+            <button class="tab-btn" data-view="tasks" role="tab" aria-selected="false" type="button">
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+              <span>Tasks</span>
+            </button>
+            <button class="tab-btn" data-view="agentic" role="tab" aria-selected="false" type="button">
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3"/><path d="M12 18v3"/><path d="M3 12h3"/><path d="M18 12h3"/><rect x="7" y="7" width="10" height="10" rx="2"/></svg>
+              <span>Agentic AI</span>
+            </button>
+          </div>
+
+          <div class="topbar-utility-group">
+            <button id="btn-cmd-palette" class="btn btn-ghost btn-sm cmd-trigger" type="button" title="Command palette (Ctrl+K)" aria-label="Open command palette">
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <kbd>Ctrl K</kbd>
+            </button>
+            <button id="btn-edit-host" class="btn btn-ghost btn-sm icon-btn-label" type="button" title="Edit host settings">
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+              <span>Config</span>
+            </button>
+            <button id="btn-theme-toggle" class="btn btn-ghost btn-sm" type="button" aria-label="Toggle color theme">Light</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Telemetry Controls Bar -->
+      <section id="filter-bar" class="filter-bar" aria-label="Telemetry Controls">
+        <div class="filter-group">
+          <span class="filter-label">Window</span>
+          <div class="pill-group" id="window-filter">
+            <button type="button" class="pill-btn" data-window="60">1m</button>
+            <button type="button" class="pill-btn" data-window="300">5m</button>
+            <button type="button" class="pill-btn active" data-window="0">All</button>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <span class="filter-label">Poll</span>
+          <div class="pill-group" id="poll-filter">
+            <button type="button" class="pill-btn active" data-poll="2000">2s</button>
+            <button type="button" class="pill-btn" data-poll="5000">5s</button>
+            <button type="button" class="pill-btn" data-poll="10000">10s</button>
+            <button type="button" class="pill-btn" data-poll="0">Paused</button>
+          </div>
+        </div>
+
+        <div class="filter-spacer"></div>
+
+        <div class="filter-group">
+          <button id="btn-table-toggle" class="btn btn-ghost btn-xs" type="button" aria-pressed="false">Table View</button>
+          <button id="btn-refresh-now" class="btn btn-ghost btn-xs icon-btn-label" type="button">
+            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+            <span>Refresh</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Error Banner -->
+      <div id="error-banner" class="error-banner hidden" role="alert">
+        <span id="error-banner-text"></span>
+        <button id="btn-retry-conn" class="btn btn-ghost btn-xs" type="button">Retry</button>
+      </div>
+
+      <!-- Workspace Body -->
+      <div id="workspace-body" class="workspace-body view-monitor">
+        <!-- Telemetry Pane -->
+        <section id="telemetry-pane" class="telemetry-pane" aria-label="Server Telemetry">
+          <!-- KPI Stat Strip -->
+          <div class="kpi-grid">
+            <article class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">CPU utilization</span>
+                <span id="kpi-cpu-status" class="kpi-badge"></span>
+              </div>
+              <div id="kpi-cpu-val" class="kpi-value">—</div>
+              <div class="kpi-meter" aria-hidden="true"><div id="kpi-cpu-bar" class="kpi-meter-fill"></div></div>
+              <div id="kpi-cpu-sub" class="kpi-sub">user — · sys — · iowait —</div>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">Memory used</span>
+                <span id="kpi-mem-status" class="kpi-badge"></span>
+              </div>
+              <div id="kpi-mem-val" class="kpi-value">—</div>
+              <div class="kpi-meter" aria-hidden="true"><div id="kpi-mem-bar" class="kpi-meter-fill"></div></div>
+              <div id="kpi-mem-sub" class="kpi-sub">— / —</div>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">Load average</span>
+                <span id="kpi-load-status" class="kpi-badge"></span>
+              </div>
+              <div id="kpi-load-val" class="kpi-value">—</div>
+              <div id="kpi-load-sub" class="kpi-sub">1m / 5m / 15m</div>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">Network throughput</span>
+                <span id="kpi-net-status" class="kpi-badge"></span>
+              </div>
+              <div id="kpi-net-val" class="kpi-value">—</div>
+              <div id="kpi-net-sub" class="kpi-sub">RX — · TX —</div>
+            </article>
+          </div>
+
+          <!-- Charts Row -->
+          <div id="charts-grid" class="charts-grid">
+            <article class="chart-card">
+              <div class="chart-header">
+                <div>
+                  <h2 class="chart-title">CPU breakdown (%)</h2>
+                  <p class="chart-subtitle">Total, user, and I/O wait</p>
+                </div>
+                <div id="legend-cpu" class="chart-legend"></div>
+              </div>
+              <div id="chart-cpu" class="chart-stage"></div>
+            </article>
+
+            <article class="chart-card">
+              <div class="chart-header">
+                <div>
+                  <h2 class="chart-title">Memory utilization (%)</h2>
+                  <p class="chart-subtitle">Used RAM share of physical memory</p>
+                </div>
+              </div>
+              <div id="chart-mem" class="chart-stage"></div>
+            </article>
+
+            <article class="chart-card">
+              <div class="chart-header">
+                <div>
+                  <h2 class="chart-title">Network traffic (KB/s)</h2>
+                  <p class="chart-subtitle">Interface ingress and egress</p>
+                </div>
+                <div id="legend-net" class="chart-legend"></div>
+              </div>
+              <div id="chart-net" class="chart-stage"></div>
+            </article>
+          </div>
+
+          <!-- Accessible Data Table View -->
+          <section id="metrics-table-wrap" class="panel-card hidden" aria-label="Telemetry Data Table">
+            <div class="panel-head">
+              <h2 class="panel-title">Telemetry samples</h2>
+              <span class="panel-meta">Tabular view of active window</span>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th class="num">CPU %</th>
+                    <th class="num">IOWait %</th>
+                    <th class="num">Mem %</th>
+                    <th class="num">Load 1m</th>
+                    <th class="num">RX KB/s</th>
+                    <th class="num">TX KB/s</th>
+                  </tr>
+                </thead>
+                <tbody id="metrics-table-body"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Storage + Processes + Listening Ports -->
+          <div class="details-grid">
+            <section class="panel-card">
+              <div class="panel-head">
+                <h2 class="panel-title">Filesystems</h2>
+                <span id="disk-count" class="panel-meta">0 mounts</span>
+              </div>
+              <div id="disk-list" class="disk-list"></div>
+            </section>
+
+            <section class="panel-card">
+              <div class="panel-head">
+                <h2 class="panel-title">Top processes</h2>
+                <span class="panel-meta">Sorted by CPU</span>
+              </div>
+              <div class="table-scroll">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th class="num">PID</th>
+                      <th>Command</th>
+                      <th class="num">CPU%</th>
+                      <th class="num">MEM%</th>
+                      <th>State</th>
+                    </tr>
+                  </thead>
+                  <tbody id="proc-table-body"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="panel-card">
+              <div class="panel-head">
+                <h2 class="panel-title">Listening sockets</h2>
+                <span id="port-count" class="panel-meta">ss -tuln</span>
+              </div>
+              <div id="port-list" class="port-list"></div>
+            </section>
+          </div>
+        </section>
+
+        <div id="resizer-exec-height" class="pane-resizer pane-resizer-h resizer-exec-height" role="separator" aria-orientation="horizontal" aria-label="Resize execution pane height" tabindex="0" title="Drag to resize height · Double-click to reset"></div>
+
+        <!-- Execution Pane: SSH Terminal + Quick Task Runner -->
+        <section id="exec-pane" class="exec-pane" aria-label="SSH and Task Execution">
+          <!-- SSH Terminal Card -->
+          <div id="ssh-panel" class="terminal-card">
+            <div class="terminal-toolbar">
+              <div class="terminal-title-group">
+                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                <span class="panel-title">Interactive SSH</span>
+                <span id="ssh-conn-badge" class="ssh-badge">Disconnected</span>
+              </div>
+              <div class="terminal-actions">
+                <button id="btn-ssh-connect" class="btn btn-primary btn-xs" type="button">Connect</button>
+                <button id="btn-ssh-disconnect" class="btn btn-ghost btn-xs" type="button">Disconnect</button>
+                <button id="btn-ssh-clear" class="btn btn-ghost btn-xs" type="button">Clear</button>
+              </div>
+            </div>
+            <div id="xterm-container" class="xterm-container"></div>
+            <div id="ssh-keybar" class="ssh-keybar" role="toolbar" aria-label="Touch SSH Accessory Keys">
+              <button type="button" class="key-btn" data-key="ESC">Esc</button>
+              <button type="button" class="key-btn" data-key="TAB">Tab</button>
+              <button type="button" class="key-btn key-mod" id="key-ctrl" data-mod="ctrl" aria-pressed="false">Ctrl</button>
+              <button type="button" class="key-btn key-mod" id="key-alt" data-mod="alt" aria-pressed="false">Alt</button>
+              <button type="button" class="key-btn" data-key="UP" aria-label="Up arrow">↑</button>
+              <button type="button" class="key-btn" data-key="DOWN" aria-label="Down arrow">↓</button>
+              <button type="button" class="key-btn" data-key="LEFT" aria-label="Left arrow">←</button>
+              <button type="button" class="key-btn" data-key="RIGHT" aria-label="Right arrow">→</button>
+              <button type="button" class="key-btn" data-char="|">|</button>
+              <button type="button" class="key-btn" data-char="/">/</button>
+              <button type="button" class="key-btn" data-char="-">-</button>
+              <button type="button" class="key-btn" data-char="~">~</button>
+              <button type="button" class="key-btn" data-key="CTRL_C">^C</button>
+            </div>
+          </div>
+
+          <div id="resizer-exec-split" class="pane-resizer pane-resizer-v resizer-exec-split" role="separator" aria-orientation="vertical" aria-label="Resize SSH and Task Runner panels" tabindex="0" title="Drag to resize · Double-click to reset"></div>
+
+          <!-- Task Runner Card -->
+          <div id="tasks-panel" class="tasks-card">
+            <div class="tasks-toolbar">
+              <div class="terminal-title-group">
+                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                <span class="panel-title">Quick Task Runner</span>
+              </div>
+              <span class="panel-meta">One-shot remote execution + audit log</span>
+            </div>
+
+            <form id="quick-exec-form" class="quick-exec-form">
+              <input id="quick-cmd-input" class="input-mono" type="text" placeholder="Run command on active host (e.g. systemctl status nginx)…" autocomplete="off" />
+              <button id="btn-run-cmd" class="btn btn-primary btn-sm" type="submit">Run</button>
+              <button id="btn-save-task" class="btn btn-ghost btn-sm" type="button" title="Save command as preset">Save</button>
+            </form>
+
+            <div class="tasks-split">
+              <div class="preset-col">
+                <div class="preset-col-head">
+                  <div class="sub-label">Presets</div>
+                  <button id="btn-new-preset" class="btn btn-ghost btn-xs" type="button" title="Add new preset">+ New</button>
+                </div>
+                <div id="preset-list" class="preset-list"></div>
+              </div>
+              <div id="resizer-tasks-presets" class="pane-resizer pane-resizer-v resizer-tasks-presets" role="separator" aria-orientation="vertical" aria-label="Resize presets column" tabindex="0" title="Drag to resize · Double-click to reset"></div>
+              <div class="output-col">
+                <div class="output-head">
+                  <span id="exec-meta" class="sub-label">Output</span>
+                  <div class="output-head-right">
+                    <span id="exec-exit-badge" class="exit-badge hidden"></span>
+                    <button id="btn-copy-exec" class="btn btn-ghost btn-xs" type="button" title="Copy command output">Copy</button>
+                  </div>
+                </div>
+                <pre id="exec-output" class="exec-output">Select a preset or run a command above.</pre>
+                <div class="sub-label history-label">Recent executions</div>
+                <div id="exec-history" class="exec-history"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Agentic AI Mission Control (AGY / Sokudo inspired 3-pane orchestration workspace) -->
+        <section id="agentic-pane" class="agentic-pane" aria-label="Agentic AI Mission Control">
+          <div id="agent-workspace" class="agent-workspace">
+            <!-- Left Rail: Mission Threads & Runtime -->
+            <aside class="agent-rail" aria-label="Agent threads">
+              <div class="agent-rail-head">
+                <div>
+                  <div class="agent-rail-kicker">Mission control</div>
+                  <h2 class="agent-rail-title">Agent threads</h2>
+                </div>
+                <button id="btn-agent-new" class="agent-icon-btn" type="button" title="New agent task" aria-label="New agent task">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                </button>
+              </div>
+
+              <div class="agent-rail-status">
+                <span id="agent-conn-pill" class="status-pill status-neutral">
+                  <span class="status-icon" aria-hidden="true">●</span>
+                  <span class="status-label">Not scanned</span>
+                </span>
+                <button id="btn-agent-settings" class="btn btn-ghost btn-xs" type="button">Connection</button>
+              </div>
+
+              <div class="agent-rail-section-bar">
+                <span class="sidebar-section-label">Runs</span>
+                <span id="agent-thread-count" class="panel-meta">0</span>
+              </div>
+
+              <div id="agent-thread-list" class="agent-thread-list" role="list"></div>
+            </aside>
+
+            <div id="resizer-agent-rail" class="pane-resizer pane-resizer-v resizer-agent-rail" role="separator" aria-orientation="vertical" aria-label="Resize agent threads panel" tabindex="0" title="Drag to resize · Double-click to reset"></div>
+
+            <!-- Center Stage: Execution Stream & Composer -->
+            <div class="agent-stage">
+              <header class="agent-stage-head">
+                <div class="agent-stage-title-wrap">
+                  <div id="agent-stage-kicker" class="agent-stage-kicker">New task</div>
+                  <h2 id="agent-stage-title" class="agent-stage-title">Delegate server work to the agent</h2>
+                </div>
+                <div class="agent-stage-head-right">
+                  <button id="btn-agent-inspector-toggle" class="btn btn-ghost btn-xs icon-btn-label" type="button" title="Toggle inspector panel" aria-expanded="true">
+                    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+                    <span>Inspector</span>
+                  </button>
+                </div>
+              </header>
+
+              <div id="agent-thread" class="agent-thread">
+                <!-- Launchpad Empty State -->
+                <div id="agent-empty" class="agent-empty">
+                  <div class="agent-empty-head">
+                    <div class="agent-empty-mark" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                    </div>
+                    <div>
+                      <h3>What should the agent handle on this server?</h3>
+                      <p>Plans multi-step SSH checks, pauses for approval before risky changes, and compiles a walkthrough report.</p>
+                    </div>
+                  </div>
+
+                  <div class="agent-playbook-grid" role="group" aria-label="Suggested operational playbooks">
+                    <button type="button" class="playbook-card agent-chip" data-prompt="Diagnose high CPU, memory, and I/O bottlenecks on this server and summarize the root cause.">
+                      <span class="playbook-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                      </span>
+                      <span class="playbook-body">
+                        <strong class="playbook-title">Diagnose CPU &amp; RAM</strong>
+                        <span class="playbook-desc">Trace top resource consumers, load spikes, and I/O wait bottlenecks.</span>
+                      </span>
+                    </button>
+
+                    <button type="button" class="playbook-card agent-chip" data-prompt="Check disk usage across filesystems and find the largest directories or safe log files consuming space.">
+                      <span class="playbook-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
+                      </span>
+                      <span class="playbook-body">
+                        <strong class="playbook-title">Disk cleanup audit</strong>
+                        <span class="playbook-desc">Locate oversized directories, rotated logs, and reclaimable storage.</span>
+                      </span>
+                    </button>
+
+                    <button type="button" class="playbook-card agent-chip" data-prompt="Audit listening ports, firewall rules, failed systemd services, and recent auth errors.">
+                      <span class="playbook-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                      </span>
+                      <span class="playbook-body">
+                        <strong class="playbook-title">Security &amp; ports audit</strong>
+                        <span class="playbook-desc">Review exposed sockets, firewall state, and failed SSH logins.</span>
+                      </span>
+                    </button>
+
+                    <button type="button" class="playbook-card agent-chip" data-prompt="Inspect running Docker containers and systemd services, and highlight any unhealthy or restarting units.">
+                      <span class="playbook-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/><line x1="6" y1="7" x2="6.01" y2="7"/><line x1="6" y1="17" x2="6.01" y2="17"/></svg>
+                      </span>
+                      <span class="playbook-body">
+                        <strong class="playbook-title">Services &amp; container health</strong>
+                        <span class="playbook-desc">Check systemd units and Docker containers for crash loops or errors.</span>
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Live Execution Timeline -->
+                <div id="agent-timeline" class="agent-timeline hidden"></div>
+              </div>
+
+              <!-- Human-in-the-Loop Approval Gate -->
+              <div id="agent-approval-box" class="agent-approval-box hidden" role="alert">
+                <div class="agent-approval-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+                <div class="agent-approval-info">
+                  <strong>Approval required before executing command</strong>
+                  <code id="agent-approval-cmd"></code>
+                  <span id="agent-approval-reason" class="panel-meta"></span>
+                </div>
+                <div class="terminal-actions">
+                  <button id="btn-agent-approve" class="btn btn-primary btn-xs" type="button">Approve &amp; run</button>
+                  <button id="btn-agent-deny" class="btn btn-ghost btn-xs" type="button">Deny</button>
+                </div>
+              </div>
+
+              <!-- Command Composer (AGY / Sokudo style) -->
+              <form id="agentic-prompt-form" class="agent-composer">
+                <div class="agent-composer-surface">
+                  <textarea id="ag-prompt-input" rows="2" placeholder="Describe an operational task — e.g. find why nginx returned 502 and propose a fix…" autocomplete="off"></textarea>
+                  <div class="agent-composer-bar">
+                    <div class="agent-composer-left">
+                      <button id="agent-model-chip" class="agent-model-chip" type="button" title="Configure active VPS agent or API key">Auto · VPS agent</button>
+                      <label class="agent-toggle">
+                        <input id="ag-auto-exec" type="checkbox" />
+                        <span class="toggle-track" aria-hidden="true"></span>
+                        <span>Auto-run</span>
+                      </label>
+                    </div>
+                    <div class="agent-composer-actions">
+                      <span class="composer-hint"><kbd>Ctrl</kbd><kbd>↵</kbd></span>
+                      <button id="btn-agent-stop" class="btn btn-danger btn-xs hidden" type="button">Stop</button>
+                      <button id="btn-agent-run" class="btn btn-primary btn-sm icon-btn-label" type="submit">
+                        <span>Run task</span>
+                        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </form>
+            </div>
+
+            <div id="resizer-agent-inspector" class="pane-resizer pane-resizer-v resizer-agent-inspector" role="separator" aria-orientation="vertical" aria-label="Resize inspector panel" tabindex="0" title="Drag to resize · Double-click to reset"></div>
+
+            <!-- Right Inspector: Steps, Artifacts & Context -->
+            <aside id="agent-inspector" class="agent-inspector" aria-label="Run inspector">
+              <div class="agent-inspector-head">
+                <div class="agent-inspector-tabs" role="tablist" aria-label="Inspector views">
+                  <button class="agent-insp-tab active" data-insp="steps" type="button" role="tab" aria-selected="true">Steps</button>
+                  <button class="agent-insp-tab" data-insp="artifacts" type="button" role="tab" aria-selected="false">Artifacts</button>
+                  <button class="agent-insp-tab" data-insp="context" type="button" role="tab" aria-selected="false">Context</button>
+                </div>
+              </div>
+              <div id="agent-inspector-body" class="agent-inspector-body"></div>
+            </aside>
+          </div>
+
+          <!-- Agent Connection Modal -->
+          <dialog id="agent-conn-modal" class="modal agent-conn-modal">
+            <div class="modal-box">
+              <div class="modal-head">
+                <h2 class="modal-title">Agent connection</h2>
+                <button id="btn-agent-conn-close" class="btn btn-ghost btn-xs" type="button">Close</button>
+              </div>
+              <div class="agentic-conn-card">
+                <div class="agentic-conn-top">
+                  <p id="agent-conn-desc" class="chart-subtitle">Automatically probes the active VPS for installed AI agents (Hermes, OpenClaw, ZeroClaw, Claude, Codex, Ollama, Gemini, Aider) or connects via API key.</p>
+                  <div class="terminal-actions">
+                    <button id="btn-agent-detect" class="btn btn-ghost btn-xs" type="button">Scan VPS agents</button>
+                    <button id="btn-agent-toggle-key" class="btn btn-ghost btn-xs" type="button">Use API key</button>
+                  </div>
+                </div>
+
+                <div id="agent-vps-bar" class="agent-vps-bar hidden">
+                  <label class="field agent-select-wrap">
+                    <span>Active VPS agent</span>
+                    <select id="agent-vps-select"></select>
+                  </label>
+                  <label id="agent-vps-model-wrap" class="field agent-select-wrap hidden">
+                    <span>Model</span>
+                    <select id="agent-vps-model"></select>
+                  </label>
+                </div>
+
+                <form id="agent-apikey-panel" class="agent-apikey-panel hidden">
+                  <div class="agent-fallback-notice" id="agent-fallback-notice">
+                    No local AI or agent CLI detected on this VPS. Configure an API key to automate this server.
+                  </div>
+                  <div class="form-grid">
+                    <label class="field">
+                      <span>Provider</span>
+                      <select id="ag-provider">
+                        <option value="anthropic">Anthropic (Claude)</option>
+                        <option value="openai">OpenAI</option>
+                        <option value="gemini">Google Gemini</option>
+                        <option value="openai_compatible">OpenAI-Compatible / Custom URL</option>
+                      </select>
+                    </label>
+                    <label class="field">
+                      <span>Model ID</span>
+                      <input id="ag-model" type="text" placeholder="claude-opus-5-5" />
+                    </label>
+                    <label class="field">
+                      <span>API key</span>
+                      <input id="ag-apikey" type="password" autocomplete="off" placeholder="sk-ant-... (leave blank to keep saved)" />
+                    </label>
+                    <label id="ag-baseurl-wrap" class="field hidden">
+                      <span>Base URL</span>
+                      <input id="ag-baseurl" type="text" placeholder="https://api.openai.com/v1" />
+                    </label>
+                  </div>
+                  <div class="agent-key-foot">
+                    <span id="ag-key-status" class="panel-meta">No API key saved</span>
+                    <div class="terminal-actions">
+                      <button id="btn-agent-clear-key" class="btn btn-danger btn-xs hidden" type="button">Remove key</button>
+                      <button class="btn btn-primary btn-xs" type="submit">Save &amp; connect</button>
+                    </div>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </dialog>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Command Palette Modal (Ctrl+K / Cmd+K) -->
+  <dialog id="cmd-palette-modal" class="modal cmd-modal" aria-label="Command palette">
+    <div class="cmd-box">
+      <div class="cmd-input-row">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="cmd-palette-input" type="text" placeholder="Jump to server, view, task preset, or action…" autocomplete="off" aria-label="Search commands" />
+        <kbd>Esc</kbd>
+      </div>
+      <div id="cmd-palette-list" class="cmd-list" role="listbox" aria-label="Command results"></div>
+      <div class="cmd-foot">
+        <span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span>
+        <span><kbd>↵</kbd> Select</span>
+        <span><kbd>Esc</kbd> Close</span>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Add / Edit Host Modal -->
+  <dialog id="host-modal" class="modal">
+    <form id="host-form" class="modal-box" method="dialog">
+      <div class="modal-head">
+        <h2 id="host-modal-title" class="modal-title">Add VPS Host</h2>
+        <button id="btn-close-host-modal" class="btn btn-ghost btn-xs" type="button">Close</button>
+      </div>
+
+      <div class="form-grid">
+        <label class="field">
+          <span>Display name</span>
+          <input id="f-name" type="text" required placeholder="e.g. Prod API Jakarta" />
+        </label>
+
+        <label class="field">
+          <span>Auth method</span>
+          <select id="f-auth">
+            <option value="key">SSH Key file</option>
+            <option value="agent">SSH Agent / default keys</option>
+            <option value="password">Password (SSH_ASKPASS)</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Host / IP</span>
+          <input id="f-host" type="text" required placeholder="203.0.113.10" />
+        </label>
+
+        <label class="field">
+          <span>Port</span>
+          <input id="f-port" type="number" min="1" max="65535" value="22" required />
+        </label>
+
+        <label class="field">
+          <span>SSH username</span>
+          <input id="f-user" type="text" required placeholder="root" />
+        </label>
+
+        <label id="f-key-wrap" class="field">
+          <span>Private key path</span>
+          <input id="f-key" type="text" placeholder="~/.ssh/id_ed25519" />
+        </label>
+
+        <label id="f-pw-wrap" class="field hidden">
+          <span>SSH password</span>
+          <input id="f-pw" type="password" placeholder="Leave blank to keep existing" autocomplete="new-password" />
+        </label>
+      </div>
+
+      <div id="host-test-result" class="test-result hidden"></div>
+
+      <div class="modal-foot">
+        <button id="btn-delete-host" class="btn btn-danger btn-sm hidden" type="button">Delete</button>
+        <div class="modal-foot-right">
+          <button id="btn-save-host" class="btn btn-primary btn-sm" type="submit">Save Host</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Import ~/.ssh/config Modal -->
+  <dialog id="import-modal" class="modal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 class="modal-title">Import from ~/.ssh/config</h2>
+        <button id="btn-close-import-modal" class="btn btn-ghost btn-xs" type="button">Close</button>
+      </div>
+      <div id="import-list" class="import-list"></div>
+    </div>
+  </dialog>
+
+  <!-- Add / Edit Preset Modal -->
+  <dialog id="preset-modal" class="modal">
+    <form id="preset-form" class="modal-box" method="dialog">
+      <div class="modal-head">
+        <h2 id="preset-modal-title" class="modal-title">Edit Preset</h2>
+        <button id="btn-close-preset-modal" class="btn btn-ghost btn-xs" type="button">Close</button>
+      </div>
+
+      <label class="field">
+        <span>Preset name</span>
+        <input id="preset-name" type="text" required maxlength="64" placeholder="e.g. Nginx Status" />
+      </label>
+
+      <label class="field">
+        <span>Command</span>
+        <textarea id="preset-cmd" class="preset-cmd-input" rows="3" required placeholder="e.g. systemctl status nginx --no-pager"></textarea>
+      </label>
+
+      <div id="preset-error" class="form-alert hidden" role="alert"></div>
+
+      <div class="modal-foot">
+        <button id="btn-delete-preset" class="btn btn-danger btn-sm hidden" type="button">Delete</button>
+        <div class="modal-foot-right">
+          <button id="btn-cancel-preset" class="btn btn-ghost btn-sm" type="button">Cancel</button>
+          <button id="btn-save-preset" class="btn btn-primary btn-sm" type="submit">Save Preset</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Access PIN / Token Gate (LAN Mode) -->
+  <dialog id="auth-modal" class="modal">
+    <form id="auth-form" class="modal-box">
+      <div class="modal-head">
+        <h2 class="modal-title">Access PIN Required</h2>
+      </div>
+      <label class="field">
+        <span>Enter VPS Ops access PIN / token</span>
+        <input id="auth-token-input" type="password" inputmode="numeric" autocomplete="current-password" required placeholder="6-digit PIN or token" />
+      </label>
+      <div id="auth-error" class="test-result hidden"></div>
+      <div class="modal-foot">
+        <div class="modal-foot-right">
+          <button class="btn btn-primary btn-sm" type="submit">Unlock</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/vendor/gsap.min.js"></script>
+  <script src="/vendor/xterm.js"></script>
+  <script src="/vendor/addon-fit.js"></script>
+  <script type="module" src="/app.js?v=20261206j"></script>
+</body>
+</html>

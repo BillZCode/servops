@@ -1,0 +1,39 @@
+# Runtime state, credentials, SSH keys, and databases (NEVER commit!)
+data/
+*.db
+*.sqlite
+*.sqlite3
+.env
+.env.*
+.tunnel.env
+*.pem
+*.key
+*.crt
+*.p12
+*.jks
+*.keystore
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+
+# Android build outputs & local SDK paths
+*.apk
+*.aab
+android-app/local.properties
+android-app/.gradle/
+android-app/.kotlin/
+android-app/build/
+android-app/app/build/
+
+# Tooling / IDE / OS
+.ccode/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
